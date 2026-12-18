@@ -1,12 +1,12 @@
 # Profile README Snippet
 
-Paste this snippet into your special GitHub profile repository (`<username>/<username>/README.md`):
+Paste this snippet into your special GitHub profile repository (`rayenouerghui/rayenouerghui/README.md`):
 
 ```html
 <div align="center">
 
 <!-- Terminal Profile Header -->
-<h3><code><username>@github ~ $ whoami</code></h3>
+<h3><code>rayenouerghui@github ~ $ whoami</code></h3>
 
 <table>
   <tr>
@@ -19,7 +19,7 @@ Paste this snippet into your special GitHub profile repository (`<username>/<use
 <br>
 
 <!-- Animated GitHub Contributions Heatmap -->
-<h3><code><username>@github ~ $ ./contributions.sh</code></h3>
+<h3><code>rayenouerghui@github ~ $ ./contributions.sh</code></h3>
 
 <img src="./contrib-heatmap.svg" width="860" alt="GitHub contribution graph — auto-refreshed daily" />
 

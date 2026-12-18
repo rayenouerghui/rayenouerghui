@@ -1,18 +1,20 @@
 {
-  "username": "AiyzoxX",
+  "username": "rayenouerghui",
   "rows": [
     ["host"],
-    ["kv", "Role", "Vibe Coder"],
-    ["kv", "Focus", "Web Applications, Tools & APIs"],
+    ["kv", "Role", "Full Stack Developer & Software Engineer"],
+    ["kv", "Focus", "Web Applications, Embedded Systems, DevOps"],
     ["gap"],
     ["sec", "Stack"],
-    ["kv", "Languages", "Python, TypeScript, JavaScript"],
-    ["kv", "Frontend", "React, Next.js, Tailwind CSS"],
-    ["kv", "Backend", "FastAPI, Node.js, Express"],
-    ["kv", "Tools", "Docker, Git, Linux, GitHub Actions"],
+    ["kv", "Languages", "TypeScript, JavaScript, Python, PHP, C"],
+    ["kv", "Frontend", "React, Next.js, React Native, Tailwind CSS"],
+    ["kv", "Backend", "NestJS, Node.js, FastAPI, PostgreSQL"],
+    ["kv", "Tools", "Docker, Jenkins, AWS, Redis, GitHub Actions"],
     ["gap"],
     ["sec", "Highlights"],
-    ["bul", "Open-source contributor & continuous learner"],
-    ["bul", "Building modern, automated developer experiences"]
+    ["bul", "Developed CandyBarV2 - product in the market"],
+    ["bul", "Built DelivOps - production-grade delivery SaaS"],
+    ["bul", "Created WatchOS - bare-metal x86_64 OS"],
+    ["bul", "Open-source contributor & continuous learner"]
   ]
 }
