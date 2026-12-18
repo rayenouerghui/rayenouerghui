@@ -1,6 +1,5 @@
 <div align="center">
 
-<!-- Terminal Profile Header -->
 <h3><code>rayenouerghui@github ~ $ whoami</code></h3>
 
 <table>
@@ -13,7 +12,6 @@
 <br>
 <br>
 
-<!-- Animated GitHub Contributions Heatmap -->
 <h3><code>rayenouerghui@github ~ $ ./contributions.sh</code></h3>
 
 <img src="./contrib-heatmap.svg" width="860" alt="GitHub contribution graph" />
