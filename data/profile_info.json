@@ -2,19 +2,18 @@
   "username": "rayenouerghui",
   "rows": [
     ["host"],
-    ["kv", "Role", "DevOps Engineer & Infrastructure Specialist"],
-    ["kv", "Focus", "CI/CD Pipelines, Cloud Infrastructure, Automation"],
+    ["kv", "Role", "DevOps Engineer"],
+    ["kv", "Focus", "Cloud Infrastructure & CI/CD"],
     ["gap"],
-    ["sec", "Stack"],
-    ["kv", "Cloud", "AWS (EC2, S3, Security Groups)"],
-    ["kv", "CI/CD", "Jenkins, GitHub Actions, Docker"],
-    ["kv", "Tools", "Trivy, GHCR, Nginx, Prometheus, Grafana"],
+    ["sec", "Tech Stack"],
+    ["kv", "Cloud", "AWS, Docker, Kubernetes"],
+    ["kv", "CI/CD", "Jenkins, GitHub Actions, GHCR"],
+    ["kv", "Monitoring", "Prometheus, Grafana, Trivy"],
     ["kv", "Languages", "Python, TypeScript, Bash, Go"],
     ["gap"],
-    ["sec", "Highlights"],
-    ["bul", "Developed CandyBarV2 - product in the market"],
-    ["bul", "Built ShortlistAI - full DevOps CI/CD platform"],
-    ["bul", "Implemented automated deployment with health checks"],
-    ["bul", "Container security scanning with Trivy gates"]
+    ["sec", "Projects"],
+    ["bul", "CandyBarV2 - Product in market"],
+    ["bul", "ShortlistAI - DevOps CI/CD platform"],
+    ["bul", "DelivOps - Production SaaS"]
   ]
 }
