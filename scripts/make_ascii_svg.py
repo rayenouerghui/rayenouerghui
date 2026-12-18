@@ -39,15 +39,15 @@ LANG_COLORS = {
 }
 
 # ---- grid / typography -------------------------------------------------------
-COLS = 96
-CELL_W = 7
-CELL_H = 12
+COLS = 120
+CELL_W = 8
+CELL_H = 14
 CHAR_ASPECT = CELL_H / CELL_W
 RAMP = " .:-=+*#%@"                      # clean 8-step ramp
 RAMP_N = len(RAMP) - 1
 
-PANEL_W = 420
-PAD = 22
+PANEL_W = 450
+PAD = 24
 TITLEBAR_H = 34
 STATUS_H = 34
 
