@@ -2,18 +2,24 @@
   "username": "rayenouerghui",
   "rows": [
     ["host"],
-    ["kv", "Role", "DevOps Engineer"],
-    ["kv", "Focus", "Cloud Infrastructure & CI/CD"],
+    ["kv", "Role", "DevOps & Cloud Engineer"],
+    ["kv", "Focus", "Cloud Infrastructure, CI/CD & Automation"],
+    ["kv", "Certified", "OCI Architect Associate (2025)"],
     ["gap"],
     ["sec", "Tech Stack"],
-    ["kv", "Cloud", "AWS, Docker, Kubernetes"],
+    ["kv", "Cloud", "AWS, Oracle Cloud (OCI)"],
+    ["kv", "Containers", "Docker, Kubernetes"],
+    ["kv", "IaC & Config", "Terraform, Ansible"],
     ["kv", "CI/CD", "Jenkins, GitHub Actions, GHCR"],
-    ["kv", "Monitoring", "Prometheus, Grafana, Trivy"],
-    ["kv", "Languages", "Python, TypeScript, Bash, Go"],
+    ["kv", "Observability", "Prometheus, Grafana"],
+    ["kv", "Security", "DevSecOps, Trivy"],
+    ["kv", "Systems", "Linux, Nginx, Bash"],
+    ["kv", "Languages", "Python, TypeScript, JavaScript, C"],
+    ["kv", "Backend & Data", "NestJS, Node.js, PostgreSQL, Redis"],
     ["gap"],
     ["sec", "Projects"],
-    ["bul", "CandyBarV2 - Product in market"],
-    ["bul", "ShortlistAI - DevOps CI/CD platform"],
-    ["bul", "DelivOps - Production SaaS"]
+    ["bul", "CandyBarV2 - Production product live in market"],
+    ["bul", "ShortlistAI - CI/CD & cloud delivery platform"],
+    ["bul", "DelivOps - Multi-tenant fleet management platform"]
   ]
 }
