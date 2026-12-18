@@ -12,11 +12,4 @@
 <br>
 <br>
 
-<h3><code>rayenouerghui@github ~ $ ./contributions.sh</code></h3>
-
-<img src="./contrib-heatmap.svg" width="860" alt="GitHub contribution graph" />
-
-<br>
-<br>
-
 </div>
