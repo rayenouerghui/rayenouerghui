@@ -24,19 +24,18 @@ SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "source-pre
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", "ascii-portrait.svg")
 USERNAME = os.environ.get("GH_PROFILE_USER", "AiyzoxX")
 
-COLS = 100
-ROWS = 53
-CELL_W = 8
-CELL_H = 15
-RAMP = " .`:-=+*cs#%@"  # bright(sparse) -> dark(dense); leading space clears bg
+COLS = 120
+ROWS = 70
+CELL_W = 7
+CELL_H = 12
+RAMP = " .:-=+*#%@"  # simplified ramp for better contrast
 
-# the prepped image already has bg removed + CLAHE local contrast, so only
-# light global tuning is needed here.
-CONTRAST = 1.05
-BRIGHTNESS = 1.0
-GAMMA = 1.18          # >1 brightens mids -> face lands in sparser chars
-SHARPEN = False
-WHITE_FLOOR = 0.80    # luminance above this is forced to blank (space)
+# Adjusted for better face recognition without preprocessing
+CONTRAST = 1.5
+BRIGHTNESS = 0.9
+GAMMA = 0.9           # <1 darkens mids -> more detail in face
+SHARPEN = True
+WHITE_FLOOR = 0.70    # lower threshold to capture more facial detail
 
 PAD = 20
 TITLEBAR_H = 30
