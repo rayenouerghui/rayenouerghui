@@ -22,10 +22,10 @@ STATIC = bool(os.environ.get("STATIC"))
 # ------------------------------------------------------------------ EDIT ME --
 # Pinned repos: (name, description, language, stars, updated)
 REPOS = [
-    ("DelivOps",    "Delivery Operations Platform", "TypeScript", 12, "2d"),
-    ("ShortlistAI", "DevOps CI/CD Platform",        "Python",      8, "5d"),
-    ("WatchOS",     "Bare-Metal Operating System",  "C",           5, "1w"),
-    ("NextGen",     "E-commerce Platform",          "PHP",         3, "3w"),
+    ("DelivOps",    "Delivery Operations & Fleet Management SaaS", "TypeScript", 12, "2d"),
+    ("ShortlistAI", "DevOps CI/CD Platform with AWS & Jenkins",    "Python",      8, "5d"),
+    ("WatchOS",     "Bare-Metal x86_64 Operating System",           "C",           5, "1w"),
+    ("CandyBarV2",  "Production Product - Market Live",            "TypeScript", 15, "1d"),
 ]
 TAGLINE = "DevOps & Cloud Engineer"
 LINKS = [("github.com/" + USERNAME, "#58a6ff")]
