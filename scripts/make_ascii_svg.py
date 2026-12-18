@@ -1,23 +1,10 @@
 """
 Clean, colorful ASCII-portrait SVG for a GitHub profile README.
 
-What changed vs. the old version
-  * Auto-crops to the subject (head + torso). Your photo is 1920x1080 with the
-    person in a small area, so the old script wasted ~85% of the character grid
-    on empty background and the face got ~6x6 characters. Now the face gets a
-    real share of the grid.
-  * Works straight from the RGBA cut-out: transparent/white = blank, so there is
-    no need for the WHITE_FLOOR hack or a separate prep step.
-  * Local contrast (CLAHE-like) + edge boost + light Bayer dither, so the black
-    polo shows fabric folds instead of a solid block of '@'.
-  * Color stays CLEAN: one smooth, slowly shimmering gradient across the whole
-    portrait (no per-character rainbow), plus a brighter "highlight" tone on
-    skin/face so the eyes of the viewer land on you.
-  * A terminal-style side panel that types in your pinned repos (edit REPOS).
-
 Usage:
     python make_ascii_svg.py photo.png ascii-portrait.svg
-    STATIC=1 python make_ascii_svg.py ...      # frozen frame for previews
+    STATIC=1 python make_ascii_svg.py ...              # frozen frame for previews
+    CROP="l,t,r,b" python make_ascii_svg.py ...        # override auto-crop
     GH_PROFILE_USER=YourName python make_ascii_svg.py ...
 """
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
@@ -33,20 +20,20 @@ USERNAME = os.environ.get("GH_PROFILE_USER", "AiyzoxX")
 STATIC = bool(os.environ.get("STATIC"))
 
 # ------------------------------------------------------------------ EDIT ME --
-# Pinned repos shown in the side panel: (name, description, language, stars)
+# Pinned repos: (name, description, language, stars, updated)
 REPOS = [
-    ("DelivOps", "Delivery Operations Platform", "TypeScript", 12),
-    ("ShortlistAI", "DevOps CI/CD Platform", "Python", 8),
-    ("WatchOS", "Bare-Metal Operating System", "C", 5),
-    ("NextGen", "E-commerce Platform", "PHP", 3),
+    ("DelivOps",   "Delivery Operations Platform",  "TypeScript", 12, "2d"),
+    ("ShortlistAI","DevOps CI/CD Platform",         "Python",      8, "5d"),
+    ("WatchOS",    "Bare-Metal Operating System",   "C",           5, "1w"),
+    ("NextGen",    "E-commerce Platform",           "PHP",         3, "3w"),
 ]
-TAGLINE = "DevOps & Cloud Engineer"           # shown under the prompt
-LINKS = [("github.com/" + USERNAME, "#58a6ff")]  # extra highlighted lines
+TAGLINE = "DevOps & Cloud Engineer"
+LINKS = [("github.com/" + USERNAME, "#58a6ff")]
 # -----------------------------------------------------------------------------
 
 LANG_COLORS = {
     "Python": "#3572A5", "TypeScript": "#3178c6", "JavaScript": "#f1e05a",
-    "Java": "#b07219", "Dart": "#00B4AB", "C++": "#f34b7d", "C": "#555555",
+    "Java": "#b07219", "Dart": "#00B4AB", "C++": "#f34b7d", "C": "#8b949e",
     "Go": "#00ADD8", "Rust": "#dea584", "PHP": "#4F5D95", "HTML": "#e34c26",
     "Kotlin": "#A97BFF", "Swift": "#F05138", "Shell": "#89e051",
 }
@@ -56,11 +43,10 @@ COLS = 96
 CELL_W = 7
 CELL_H = 12
 CHAR_ASPECT = CELL_H / CELL_W
-RAMP = " .'`^\",:;Il!i~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"  # fine ramp
-RAMP = " .:-=+*#%@"                                  # clean ramp (fewer glyph types)
+RAMP = " .:-=+*#%@"                      # clean 8-step ramp (edit to taste)
 RAMP_N = len(RAMP) - 1
 
-PANEL_W = 380
+PANEL_W = 420
 PAD = 22
 TITLEBAR_H = 34
 STATUS_H = 34
@@ -70,8 +56,8 @@ BG, BG2 = "#0d1117", "#10161f"
 FRAME = "#30363d"
 MUTED = "#7d8590"
 TEXT = "#c9d1d9"
-GRAD = ["#58a6ff", "#79c0ff", "#bc8cff", "#f778ba"]   # blue -> violet -> pink
-SKIN_HI = "#ffe2c2"                                   # warm highlight for the face
+GRAD = ["#58a6ff", "#79c0ff", "#bc8cff", "#f778ba"]
+SKIN_HI = "#ffe2c2"
 
 # ---- timing ------------------------------------------------------------------
 ROW_DUR = 0.07
@@ -87,22 +73,20 @@ flat = Image.alpha_composite(white, raw).convert("RGB")
 a = np.asarray(raw.split()[3]).astype(np.float32) / 255.0
 rgb = np.asarray(flat).astype(np.float32)
 not_white = (rgb.min(axis=2) < 244).astype(np.float32)
-mask = np.clip(a * not_white, 0, 1)                       # 1 = subject
+mask = np.clip(a * not_white, 0, 1)
 
 ys, xs = np.where(mask > 0.5)
 x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
-if os.environ.get("CROP"):                       # CROP="left,top,right,bottom"
+if os.environ.get("CROP"):
     box = tuple(int(v) for v in os.environ["CROP"].split(","))
 else:
-    # head + shoulders: find the head column (narrowest, topmost blob) and build a
-    # box around it. Falls back to the top 38% of the subject's bounding box.
     head_rows = mask[y0:y0 + int((y1 - y0) * 0.16)]
     hc = np.where(head_rows.sum(axis=0) > 2)[0]
     head_cx = int((hc.min() + hc.max()) / 2)
     head_w = hc.max() - hc.min()
-    half_w = int(head_w * 1.28)                  # bust crop: head + top of shoulders
-    box = (max(head_cx - half_w, 0), max(y0 - 16, 0),
-           min(head_cx + half_w, raw.width), min(y0 + int(head_w * 2.0), raw.height))
+    half_w = int(head_w * 1.22)
+    box = (max(head_cx - half_w, 0), max(y0 - 14, 0),
+           min(head_cx + half_w, raw.width), min(y0 + int(head_w * 1.85), raw.height))
 
 flat = flat.crop(box)
 mask_img = Image.fromarray((mask * 255).astype(np.uint8)).crop(box)
@@ -115,37 +99,55 @@ ROWS = int(round(COLS * (crop_hh / crop_w) / CHAR_ASPECT))
 # =============================================================================
 gray = ImageOps.grayscale(flat)
 
-# CLAHE-ish: blend of global equalize on the subject + local unsharp
 g = np.asarray(gray).astype(np.float32)
 mk = np.asarray(mask_img).astype(np.float32) / 255.0
 sel = g[mk > 0.5]
 lo, hi = np.percentile(sel, 1), np.percentile(sel, 99)
 g = np.clip((g - lo) / max(hi - lo, 1), 0, 1)
-# lift the shadows hard so the black polo keeps its folds
-g = np.power(g, 0.75)
+g = np.power(g, 0.78)                                   # lift shadows (polo folds)
 
 img = Image.fromarray((g * 255).astype(np.uint8))
-img = img.filter(ImageFilter.UnsharpMask(radius=3, percent=220, threshold=1))   # local contrast
-img = ImageEnhance.Contrast(img).enhance(1.25)
+img = img.filter(ImageFilter.MedianFilter(size=3))      # denoise speckle
+img = img.filter(ImageFilter.UnsharpMask(radius=3, percent=200, threshold=1))
+img = ImageEnhance.Contrast(img).enhance(1.2)
 
-W, H = COLS * 2, ROWS * 2            # supersample then reduce for cleaner cells
-tone = np.asarray(img.resize((COLS, ROWS), Image.LANCZOS)).astype(np.float32) / 255.0
+# sample at grid resolution
+small = img.resize((COLS, ROWS), Image.LANCZOS)
+tone = np.asarray(small).astype(np.float32) / 255.0
 mk_s = np.asarray(mask_img.resize((COLS, ROWS), Image.LANCZOS)).astype(np.float32) / 255.0
 
-# edge map -> crisp outlines on glasses, jaw, hair, collar
+# edge map -> crisp outlines (glasses, jaw, hair, collar)
 edges = np.asarray(
-    ImageOps.autocontrast(img.resize((COLS, ROWS), Image.LANCZOS).filter(ImageFilter.FIND_EDGES))
+    ImageOps.autocontrast(small.filter(ImageFilter.FIND_EDGES))
 ).astype(np.float32) / 255.0
 
-# skin detection (for the warm highlight color) on the original colours
+# skin detection
 hsv = np.asarray(flat.resize((COLS, ROWS), Image.LANCZOS).convert("HSV")).astype(np.float32)
 Hh, Ss, Vv = hsv[..., 0], hsv[..., 1], hsv[..., 2]
 skin = ((Hh < 28) | (Hh > 245)) & (Ss > 40) & (Ss < 190) & (Vv > 70)
 
-# light-on-dark: BRIGHT parts of the photo = dense glyphs (face pops), dark parts
-# (polo, hair) stay as a faint texture so the silhouette is still readable.
-FLOOR = 0.20                                   # min density inside the subject
-density = np.clip(tone * 0.92 + edges * 0.45, 0, 1)
+# face focus: locate face box from skin mask, boost local contrast inside
+if skin.any():
+    sy, sx = np.where(skin)
+    fy0, fy1 = sy.min(), sy.max()
+    fx0, fx1 = sx.min(), sx.max()
+    face = np.zeros_like(tone)
+    face[fy0:fy1+1, fx0:fx1+1] = 1.0
+    face = np.asarray(Image.fromarray((face*255).astype(np.uint8))
+                      .filter(ImageFilter.GaussianBlur(2))).astype(np.float32)/255.0
+else:
+    face = np.zeros_like(tone)
+
+# vertical vignette: dim lower body (polo) so face is brightest
+vy = np.linspace(0, 1, ROWS)[:, None]
+vignette = 1.0 - 0.35 * vy
+tone = tone * vignette
+# boost face
+tone = tone + face * (tone - 0.5) * 0.35
+tone = np.clip(tone, 0, 1)
+
+FLOOR = 0.22
+density = np.clip(tone * 0.92 + edges * 0.50 + face * 0.10, 0, 1)
 density = FLOOR + (1 - FLOOR) * density
 
 rows_txt, skin_rows = [], []
@@ -153,9 +155,7 @@ for y in range(ROWS):
     line, sk = [], []
     for x in range(COLS):
         if mk_s[y, x] < 0.35:
-            line.append(" ")
-            sk.append(False)
-            continue
+            line.append(" "); sk.append(False); continue
         idx = int(density[y, x] * RAMP_N + 0.5)
         idx = max(1, min(RAMP_N, idx))
         line.append(RAMP[idx])
@@ -182,7 +182,6 @@ P.append(
     f'viewBox="0 0 {CANVAS_W} {CANVAS_H}" font-family="ui-monospace, SFMono-Regular, '
     f'Menlo, Consolas, \'Liberation Mono\', monospace">'
 )
-# defs: background, main gradient (slow shimmer), glow
 shimmer = "" if STATIC else (
     '<animateTransform attributeName="gradientTransform" type="translate" '
     f'values="0 0; {ART_W*0.35:.0f} {ART_H*0.15:.0f}; 0 0" dur="9s" repeatCount="indefinite"/>'
@@ -204,10 +203,8 @@ P.append(
 )
 P.append(f'<rect width="{CANVAS_W}" height="{CANVAS_H}" rx="12" fill="url(#bg)"/>')
 P.append(f'<rect x="0.5" y="0.5" width="{CANVAS_W-1}" height="{CANVAS_H-1}" rx="12" fill="none" stroke="{FRAME}"/>')
-# accent bar on top
 P.append(f'<rect x="0" y="0" width="{CANVAS_W}" height="3" rx="1.5" fill="url(#bar)"/>')
 
-# title bar
 P.append(f'<line x1="0" y1="{TITLEBAR_H}" x2="{CANVAS_W}" y2="{TITLEBAR_H}" stroke="{FRAME}"/>')
 for i, c in enumerate(["#ff5f56", "#ffbd2e", "#27c93f"]):
     P.append(f'<circle cx="{PAD + i*17}" cy="{TITLEBAR_H/2+1}" r="5.5" fill="{c}"/>')
@@ -216,12 +213,10 @@ P.append(
     f'{html.escape(user)}@github: ~$ ./portrait.sh</text>'
 )
 
-# divider between art and panel
 P.append(f'<line x1="{PANEL_X-PAD/2}" y1="{TITLEBAR_H}" x2="{PANEL_X-PAD/2}" '
          f'y2="{CANVAS_H-STATUS_H-PAD*0.6+4:.0f}" stroke="{FRAME}"/>')
 
 # ---- ASCII rows --------------------------------------------------------------
-# Each row = 1 gradient <text> (body) + optional warm <text> overlay for skin glyphs.
 for ry, line in enumerate(rows_txt):
     if not line.strip():
         continue
@@ -229,24 +224,16 @@ for ry, line in enumerate(rows_txt):
     y = row_y + CELL_H * 0.76
     delay = ry * STAGGER
 
-    body = html.escape(line)
+    body_no_skin = "".join(" " if s else c for c, s in zip(line, skin_rows[ry]))
     t_body = (f'<text xml:space="preserve" x="{ART_X}" y="{y:.1f}" fill="url(#ink)" '
-              f'font-size="{font_size:.1f}" textLength="{ART_W}" lengthAdjust="spacing">{body}</text>')
-
-    # skin overlay: only the skin glyphs, others replaced by spaces
+              f'font-size="{font_size:.1f}" textLength="{ART_W}" lengthAdjust="spacing">'
+              f'{html.escape(body_no_skin)}</text>')
     sk_line = "".join(c if s else " " for c, s in zip(line, skin_rows[ry]))
     t_skin = ""
     if sk_line.strip():
         t_skin = (f'<text xml:space="preserve" x="{ART_X}" y="{y:.1f}" fill="{SKIN_HI}" opacity="0.95" '
                   f'font-size="{font_size:.1f}" textLength="{ART_W}" lengthAdjust="spacing">'
                   f'{html.escape(sk_line)}</text>')
-    # glyphs on skin must not also show in the gradient layer
-    if t_skin:
-        body_no_skin = "".join(" " if s else c for c, s in zip(line, skin_rows[ry]))
-        t_body = (f'<text xml:space="preserve" x="{ART_X}" y="{y:.1f}" fill="url(#ink)" '
-                  f'font-size="{font_size:.1f}" textLength="{ART_W}" lengthAdjust="spacing">'
-                  f'{html.escape(body_no_skin)}</text>')
-
     content = t_body + t_skin
     if STATIC:
         P.append(content)
@@ -265,65 +252,115 @@ for ry, line in enumerate(rows_txt):
         f'<set attributeName="opacity" to="0" begin="{delay+ROW_DUR:.3f}s"/></rect>'
     )
 
-# ---- side panel: "gh repo list" ---------------------------------------------
+# ---- side panel: real terminal output ----------------------------------------
 _cid = 0
 
 
-def reveal(el, t, dur=0.35, x=PANEL_X, w=PANEL_W, y=0, h=20):
-    """wrap element in a left->right clip wipe starting at t seconds"""
+def reveal(el, t0, dur=0.3, x=PANEL_X, w=PANEL_W, y=0, h=22):
     if STATIC:
         return el
     global _cid
     _cid += 1
     cid = f"p{_cid}"
     return (f'<clipPath id="{cid}"><rect x="{x}" y="{y}" height="{h}" width="0">'
-            f'<animate attributeName="width" from="0" to="{w}" begin="{t:.2f}s" dur="{dur}s" '
+            f'<animate attributeName="width" from="0" to="{w}" begin="{t0:.2f}s" dur="{dur}s" '
             f'fill="freeze"/></rect></clipPath><g clip-path="url(#{cid})">{el}</g>')
 
 
-py = ART_Y + 14
-t = total_art_t * 0.35 if not STATIC else 0
+PY0 = ART_Y + 16
+py = PY0
+t = 0.35 if STATIC else total_art_t * 0.30
+FONT = 13
+LH = 19
 
-def line(txt_svg, ytop, h=20):
-    global t
-    P.append(reveal(txt_svg, t, y=ytop - 15, h=h))
-    t += 0.28
 
-P_X = PANEL_X
-line(f'<text x="{P_X}" y="{py}" font-size="13" fill="{MUTED}">'
-     f'<tspan fill="#3fb950">$</tspan> gh whoami</text>', py)
-py += 24
-line(f'<text x="{P_X}" y="{py}" font-size="17" font-weight="700" fill="url(#bar)" filter="url(#glow)">'
-     f'{html.escape(USERNAME)}</text>', py, 26)
-py += 20
-line(f'<text x="{P_X}" y="{py}" font-size="12" fill="{TEXT}">{html.escape(TAGLINE)}</text>', py)
-py += 30
-line(f'<text x="{P_X}" y="{py}" font-size="13" fill="{MUTED}">'
-     f'<tspan fill="#3fb950">$</tspan> gh repo list --pinned</text>', py)
-py += 12
+def add_line(svg_el, dur=0.28, h=22):
+    global py, t
+    ytop = py - FONT
+    P.append(reveal(svg_el, t, dur=dur, y=ytop, h=h))
+    t += 0.16
+    py += LH
 
-card_h = 62
-for name, desc, lang, stars in REPOS:
-    cy = py + 6
+
+def prompt_cmd(cmd):
+    return (f'<text x="{PANEL_X}" y="{py}" font-size="{FONT}" fill="{TEXT}" xml:space="preserve">'
+            f'<tspan fill="#3fb950">$</tspan> {html.escape(cmd)}</text>')
+
+
+# 1) gh whoami
+add_line(prompt_cmd("gh whoami"))
+py += 6
+add_line(
+    f'<text x="{PANEL_X}" y="{py}" font-size="17" font-weight="700" fill="url(#bar)" '
+    f'filter="url(#glow)">{html.escape(USERNAME)}</text>', h=26
+)
+add_line(f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{TEXT}">{html.escape(TAGLINE)}</text>')
+py += 8
+
+# 2) gh repo list --pinned  (real tabular output)
+add_line(prompt_cmd("gh repo list --pinned"))
+
+# column x-offsets inside panel (monospace grid)
+C_NAME = PANEL_X
+C_LANG = PANEL_X + 158
+C_STAR = PANEL_X + 262
+C_UPD  = PANEL_X + 322
+sep_w  = C_UPD + 30 - PANEL_X
+
+add_line(
+    f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{MUTED}" xml:space="preserve">'
+    f'<tspan x="{C_NAME}">NAME</tspan>'
+    f'<tspan x="{C_LANG}">LANG</tspan>'
+    f'<tspan x="{C_STAR}">STARS</tspan>'
+    f'<tspan x="{C_UPD}">UPDATED</tspan></text>', h=20
+)
+add_line(
+    f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{FRAME}" xml:space="preserve">'
+    f'{"─"*int(sep_w/7.2)}</text>', h=20
+)
+
+for name, desc, lang, stars, upd in REPOS:
     col = LANG_COLORS.get(lang, "#8b949e")
-    card = (
-        f'<rect x="{P_X}" y="{cy}" width="{PANEL_W-4}" height="{card_h-8}" rx="8" fill="#161b22" stroke="{FRAME}"/>'
-        f'<rect x="{P_X}" y="{cy}" width="3" height="{card_h-8}" rx="1.5" fill="{col}"/>'
-        f'<text x="{P_X+14}" y="{cy+19}" font-size="13" font-weight="700" fill="#58a6ff">'
-        f'<tspan fill="{MUTED}" font-weight="400">{html.escape(user)}/</tspan>{html.escape(name)}</text>'
-        f'<text x="{P_X+14}" y="{cy+35}" font-size="11" fill="{MUTED}">{html.escape(desc)}</text>'
-        f'<circle cx="{P_X+17}" cy="{cy+46}" r="4" fill="{col}"/>'
-        f'<text x="{P_X+27}" y="{cy+50}" font-size="11" fill="{TEXT}">{html.escape(lang)}</text>'
-        f'<text x="{P_X+110}" y="{cy+50}" font-size="11" fill="#e3b341">&#9733; {stars}</text>'
+    row = (
+        f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{TEXT}" xml:space="preserve">'
+        f'<tspan x="{C_NAME}" fill="#58a6ff">{html.escape(user)}/{html.escape(name)}</tspan>'
+        f'<tspan x="{C_LANG}" fill="{TEXT}"><tspan fill="{col}">●</tspan> {html.escape(lang)}</tspan>'
+        f'<tspan x="{C_STAR}" fill="#e3b341">★ {stars}</tspan>'
+        f'<tspan x="{C_UPD}" fill="{MUTED}">{html.escape(upd)}</tspan></text>'
     )
-    P.append(reveal(card, t, dur=0.4, y=cy - 2, h=card_h))
-    t += 0.3
-    py += card_h + 2
+    add_line(row)
+    # dim description line indented
+    add_line(
+        f'<text x="{PANEL_X+14}" y="{py}" font-size="11" fill="{MUTED}" xml:space="preserve">'
+        f'└─ {html.escape(desc)}</text>', h=18
+    )
+py += 8
 
-py += 16
+# 3) ls ~/projects
+add_line(prompt_cmd("ls ~/projects"))
+add_line(
+    f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{TEXT}" xml:space="preserve">'
+    f'{"  ".join(html.escape(r[0]) for r in REPOS)}</text>', h=20
+)
+py += 8
+
+# 4) cat README.md
+add_line(prompt_cmd("cat README.md"))
 for txt, colr in LINKS:
-    line(f'<text x="{P_X}" y="{py}" font-size="12" fill="{colr}">&#8594; {html.escape(txt)}</text>', py)
-    py += 18
+    add_line(
+        f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{MUTED}" xml:space="preserve">'
+        f'→ <tspan fill="{colr}">{html.escape(txt)}</tspan></text>', h=20
+    )
+
+# 5) final prompt + blinking cursor
+P.append(f'<text x="{PANEL_X}" y="{py}" font-size="{FONT}" fill="{TEXT}" xml:space="preserve">'
+         f'<tspan fill="#3fb950">$</tspan> </text>')
+blink = "" if STATIC else (
+    '<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.51;1" '
+    'dur="1s" repeatCount="indefinite"/>'
+)
+cursor_x = PANEL_X + 14
+P.append(f'<rect x="{cursor_x}" y="{py-11}" width="8" height="14" fill="#58a6ff">{blink}</rect>')
 
 # ---- status bar --------------------------------------------------------------
 status_line_y = CANVAS_H - STATUS_H - PAD * 0.6 + 4
@@ -333,9 +370,6 @@ P.append(f'<line x1="0" y1="{status_line_y:.1f}" x2="{CANVAS_W}" y2="{status_lin
 P.append(f'<text x="{PAD}" y="{status_y:.1f}" fill="{MUTED}" font-size="13">{html.escape(prompt)}'
          f'<tspan fill="url(#bar)" font-weight="700">{html.escape(USERNAME)}</tspan></text>')
 cursor_x = PAD + int((len(prompt) + len(USERNAME)) * 7.85) + 4
-blink = "" if STATIC else (
-    '<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.51;1" dur="1s" repeatCount="indefinite"/>'
-)
 P.append(f'<rect x="{cursor_x}" y="{status_y-12:.1f}" width="8" height="14" fill="#58a6ff">{blink}</rect>')
 
 P.append("</svg>")
