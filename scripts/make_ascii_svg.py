@@ -22,10 +22,10 @@ STATIC = bool(os.environ.get("STATIC"))
 # ------------------------------------------------------------------ EDIT ME --
 # Pinned repos: (name, description, language, stars, updated)
 REPOS = [
-    ("DelivOps",   "Delivery Operations Platform",  "TypeScript", 12, "2d"),
-    ("ShortlistAI","DevOps CI/CD Platform",         "Python",      8, "5d"),
-    ("WatchOS",    "Bare-Metal Operating System",   "C",           5, "1w"),
-    ("NextGen",    "E-commerce Platform",           "PHP",         3, "3w"),
+    ("DelivOps",    "Delivery Operations Platform", "TypeScript", 12, "2d"),
+    ("ShortlistAI", "DevOps CI/CD Platform",        "Python",      8, "5d"),
+    ("WatchOS",     "Bare-Metal Operating System",  "C",           5, "1w"),
+    ("NextGen",     "E-commerce Platform",          "PHP",         3, "3w"),
 ]
 TAGLINE = "DevOps & Cloud Engineer"
 LINKS = [("github.com/" + USERNAME, "#58a6ff")]
@@ -43,7 +43,7 @@ COLS = 96
 CELL_W = 7
 CELL_H = 12
 CHAR_ASPECT = CELL_H / CELL_W
-RAMP = " .:-=+*#%@"                      # clean 8-step ramp (edit to taste)
+RAMP = " .:-=+*#%@"                      # clean 8-step ramp
 RAMP_N = len(RAMP) - 1
 
 PANEL_W = 420
@@ -104,29 +104,24 @@ mk = np.asarray(mask_img).astype(np.float32) / 255.0
 sel = g[mk > 0.5]
 lo, hi = np.percentile(sel, 1), np.percentile(sel, 99)
 g = np.clip((g - lo) / max(hi - lo, 1), 0, 1)
-g = np.power(g, 0.78)                                   # lift shadows (polo folds)
+g = np.power(g, 0.78)
 
 img = Image.fromarray((g * 255).astype(np.uint8))
-img = img.filter(ImageFilter.MedianFilter(size=3))      # denoise speckle
+img = img.filter(ImageFilter.MedianFilter(size=3))
 img = img.filter(ImageFilter.UnsharpMask(radius=3, percent=200, threshold=1))
 img = ImageEnhance.Contrast(img).enhance(1.2)
 
-# sample at grid resolution
 small = img.resize((COLS, ROWS), Image.LANCZOS)
 tone = np.asarray(small).astype(np.float32) / 255.0
 mk_s = np.asarray(mask_img.resize((COLS, ROWS), Image.LANCZOS)).astype(np.float32) / 255.0
-
-# edge map -> crisp outlines (glasses, jaw, hair, collar)
 edges = np.asarray(
     ImageOps.autocontrast(small.filter(ImageFilter.FIND_EDGES))
 ).astype(np.float32) / 255.0
 
-# skin detection
 hsv = np.asarray(flat.resize((COLS, ROWS), Image.LANCZOS).convert("HSV")).astype(np.float32)
 Hh, Ss, Vv = hsv[..., 0], hsv[..., 1], hsv[..., 2]
 skin = ((Hh < 28) | (Hh > 245)) & (Ss > 40) & (Ss < 190) & (Vv > 70)
 
-# face focus: locate face box from skin mask, boost local contrast inside
 if skin.any():
     sy, sx = np.where(skin)
     fy0, fy1 = sy.min(), sy.max()
@@ -138,11 +133,9 @@ if skin.any():
 else:
     face = np.zeros_like(tone)
 
-# vertical vignette: dim lower body (polo) so face is brightest
 vy = np.linspace(0, 1, ROWS)[:, None]
 vignette = 1.0 - 0.35 * vy
 tone = tone * vignette
-# boost face
 tone = tone + face * (tone - 0.5) * 0.35
 tone = np.clip(tone, 0, 1)
 
@@ -252,11 +245,11 @@ for ry, line in enumerate(rows_txt):
         f'<set attributeName="opacity" to="0" begin="{delay+ROW_DUR:.3f}s"/></rect>'
     )
 
-# ---- side panel: real terminal output ----------------------------------------
+# ---- side panel: real terminal transcript ------------------------------------
 _cid = 0
 
 
-def reveal(el, t0, dur=0.3, x=PANEL_X, w=PANEL_W, y=0, h=22):
+def reveal(el, t0, dur=0.28, x=PANEL_X, w=PANEL_W, y=0, h=22):
     if STATIC:
         return el
     global _cid
@@ -267,19 +260,29 @@ def reveal(el, t0, dur=0.3, x=PANEL_X, w=PANEL_W, y=0, h=22):
             f'fill="freeze"/></rect></clipPath><g clip-path="url(#{cid})">{el}</g>')
 
 
-PY0 = ART_Y + 16
+PY0 = ART_Y + 18
 py = PY0
 t = 0.35 if STATIC else total_art_t * 0.30
 FONT = 13
 LH = 19
+CURSOR_BLINK = "" if STATIC else (
+    '<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.51;1" '
+    'dur="1s" repeatCount="indefinite"/>'
+)
 
 
-def add_line(svg_el, dur=0.28, h=22):
+def add_line(svg_el, h=22, advance=LH, gap=0.16):
     global py, t
     ytop = py - FONT
-    P.append(reveal(svg_el, t, dur=dur, y=ytop, h=h))
-    t += 0.16
-    py += LH
+    P.append(reveal(svg_el, t, y=ytop, h=h))
+    t += gap
+    py += advance
+
+
+def blank(gap=8):
+    global py, t
+    py += gap
+    t += 0.10
 
 
 def prompt_cmd(cmd):
@@ -287,25 +290,24 @@ def prompt_cmd(cmd):
             f'<tspan fill="#3fb950">$</tspan> {html.escape(cmd)}</text>')
 
 
-# 1) gh whoami
+# --- 1) gh whoami
 add_line(prompt_cmd("gh whoami"))
-py += 6
+py += 4
 add_line(
     f'<text x="{PANEL_X}" y="{py}" font-size="17" font-weight="700" fill="url(#bar)" '
-    f'filter="url(#glow)">{html.escape(USERNAME)}</text>', h=26
+    f'filter="url(#glow)">{html.escape(USERNAME)}</text>', h=26, advance=23
 )
 add_line(f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{TEXT}">{html.escape(TAGLINE)}</text>')
-py += 8
+blank(10)
 
-# 2) gh repo list --pinned  (real tabular output)
+# --- 2) gh repo list --pinned  (tabular output)
 add_line(prompt_cmd("gh repo list --pinned"))
 
-# column x-offsets inside panel (monospace grid)
 C_NAME = PANEL_X
-C_LANG = PANEL_X + 158
-C_STAR = PANEL_X + 262
-C_UPD  = PANEL_X + 322
-sep_w  = C_UPD + 30 - PANEL_X
+C_LANG = PANEL_X + 150
+C_STAR = PANEL_X + 268
+C_UPD  = PANEL_X + 330
+RULE_W = C_UPD + 34 - PANEL_X
 
 add_line(
     f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{MUTED}" xml:space="preserve">'
@@ -316,51 +318,48 @@ add_line(
 )
 add_line(
     f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{FRAME}" xml:space="preserve">'
-    f'{"─"*int(sep_w/7.2)}</text>', h=20
+    f'{"─"*int(RULE_W/7.2)}</text>', h=20
 )
 
 for name, desc, lang, stars, upd in REPOS:
     col = LANG_COLORS.get(lang, "#8b949e")
-    row = (
+    add_line(
         f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{TEXT}" xml:space="preserve">'
         f'<tspan x="{C_NAME}" fill="#58a6ff">{html.escape(user)}/{html.escape(name)}</tspan>'
         f'<tspan x="{C_LANG}" fill="{TEXT}"><tspan fill="{col}">●</tspan> {html.escape(lang)}</tspan>'
         f'<tspan x="{C_STAR}" fill="#e3b341">★ {stars}</tspan>'
-        f'<tspan x="{C_UPD}" fill="{MUTED}">{html.escape(upd)}</tspan></text>'
+        f'<tspan x="{C_UPD}" fill="{MUTED}">{html.escape(upd)}</tspan></text>',
+        h=20, advance=16, gap=0.12
     )
-    add_line(row)
-    # dim description line indented
     add_line(
-        f'<text x="{PANEL_X+14}" y="{py}" font-size="11" fill="{MUTED}" xml:space="preserve">'
-        f'└─ {html.escape(desc)}</text>', h=18
+        f'<text x="{PANEL_X+10}" y="{py}" font-size="11" fill="{MUTED}" xml:space="preserve">'
+        f'└─ {html.escape(desc)}</text>',
+        h=18, advance=22, gap=0.10
     )
-py += 8
+blank(10)
 
-# 3) ls ~/projects
+# --- 3) ls ~/projects
 add_line(prompt_cmd("ls ~/projects"))
 add_line(
     f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{TEXT}" xml:space="preserve">'
     f'{"  ".join(html.escape(r[0]) for r in REPOS)}</text>', h=20
 )
-py += 8
+blank(10)
 
-# 4) cat README.md
+# --- 4) cat README.md
 add_line(prompt_cmd("cat README.md"))
 for txt, colr in LINKS:
     add_line(
         f'<text x="{PANEL_X}" y="{py}" font-size="12" fill="{MUTED}" xml:space="preserve">'
         f'→ <tspan fill="{colr}">{html.escape(txt)}</tspan></text>', h=20
     )
+blank(6)
 
-# 5) final prompt + blinking cursor
+# --- 5) final prompt + blinking cursor
 P.append(f'<text x="{PANEL_X}" y="{py}" font-size="{FONT}" fill="{TEXT}" xml:space="preserve">'
          f'<tspan fill="#3fb950">$</tspan> </text>')
-blink = "" if STATIC else (
-    '<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.51;1" '
-    'dur="1s" repeatCount="indefinite"/>'
-)
 cursor_x = PANEL_X + 14
-P.append(f'<rect x="{cursor_x}" y="{py-11}" width="8" height="14" fill="#58a6ff">{blink}</rect>')
+P.append(f'<rect x="{cursor_x}" y="{py-11}" width="8" height="14" fill="#58a6ff">{CURSOR_BLINK}</rect>')
 
 # ---- status bar --------------------------------------------------------------
 status_line_y = CANVAS_H - STATUS_H - PAD * 0.6 + 4
@@ -370,7 +369,7 @@ P.append(f'<line x1="0" y1="{status_line_y:.1f}" x2="{CANVAS_W}" y2="{status_lin
 P.append(f'<text x="{PAD}" y="{status_y:.1f}" fill="{MUTED}" font-size="13">{html.escape(prompt)}'
          f'<tspan fill="url(#bar)" font-weight="700">{html.escape(USERNAME)}</tspan></text>')
 cursor_x = PAD + int((len(prompt) + len(USERNAME)) * 7.85) + 4
-P.append(f'<rect x="{cursor_x}" y="{status_y-12:.1f}" width="8" height="14" fill="#58a6ff">{blink}</rect>')
+P.append(f'<rect x="{cursor_x}" y="{status_y-12:.1f}" width="8" height="14" fill="#58a6ff">{CURSOR_BLINK}</rect>')
 
 P.append("</svg>")
 svg = "".join(P)
